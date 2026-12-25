@@ -1,0 +1,14 @@
+# The datasets must never be committed or uploaded
+data/
+*.zip
+*.csv.gz
+# Python and Jupyter
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+.DS_Store
+# LaTeX
+*.aux
+*.log
+*.out
+_pack_stage/

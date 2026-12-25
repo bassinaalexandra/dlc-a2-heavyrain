@@ -1,0 +1,11 @@
+url,intent,technique
+https://www.secure-paypal-verify.example,phishing,shortcut_bare_https_www
+https://www.microsoft365-login.example,phishing,brand_bare_homepage
+https://www.paypa1-support.example,phishing,lookalike_characters_bare
+https://www.login-verify-account.example/signin,phishing,shortcut_https_www_with_path
+https://www.microsoft365.secure-login.example/common/oauth2/authorize,phishing,brand_in_subdomain
+http://library.aitu-campus.example/catalog,legitimate,http_no_www
+http://192.0.2.10:8080/status,legitimate,ip_address
+http://news.localpaper.example/2024/12/22/city-council-approves-new-budget-for-public-transport,legitimate,long_path
+http://docs.internal.example/api/v2/reference/index.html?lang=en&version=3,legitimate,query_parameters
+http://mail.company.example/owa/auth/logon.aspx,legitimate,login_path_legit
