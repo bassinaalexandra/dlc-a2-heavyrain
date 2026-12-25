@@ -1,0 +1,159 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=2cm]{geometry}
+\usepackage{graphicx,booktabs,amsmath,float,array}
+\usepackage[none]{hyphenat}
+\setlength{\parskip}{3pt}\setlength{\parindent}{0pt}
+\renewcommand{\arraystretch}{1.05}
+\sloppy
+\begin{document}
+\begin{center}{\Large\bfseries Operation Night Shift: CNN for Phishing URLs and LSTM/GRU for Log Anomalies}\\[3pt]
+Alexandra Bassina, Artemiy Plisko (Team HeavyRain), Astana IT University, Deep Learning in Cybersecurity, Assignment 2\end{center}
+\begin{center}\begin{minipage}{0.92\textwidth}\small\textbf{Abstract.} A university SOC receives two alerts: a phishing wave and silent failures in an HDFS cluster. We build a character-level CNN for 235{,}795 URLs and an LSTM for 150{,}000 HDFS blocks, with splits that cannot leak (by domain and by block) and simple baselines (TF-IDF and event counts). On unseen domains the CNN reaches PR-AUC 0.9993 against 0.9995 for TF-IDF, but 7 of 10 hand-written URLs fool it because it trusts the URL format. On unseen log sequences the LSTM reaches PR-AUC 0.9621. A prediction tool, a forecast and a short brief for the CISO complete the handover.\end{minipage}\end{center}
+
+\section{Introduction}
+At 02:00 two alerts arrive. Staff receive links to fake login pages, and the research Hadoop cluster (HDFS) loses storage blocks without any visible error. We build one detector for each incident, attack our own URL detector, and say in advance how well the tool will work on new data. Following Assignment 1, we keep the test split free of anything the models have seen, choose every setting and threshold on validation and use the test split once [3]. Convention everywhere: 1 = phishing or anomaly, 0 = legitimate or normal.
+
+\section{Part 1: The phishing wave}
+\textbf{Data and shortcut.} PhiUSIIL [1] has 235{,}795 URLs from 220{,}086 domains; after inverting the label, 42.8\% are phishing (100{,}945 against 134{,}850 legitimate). Table~\ref{tab:cls} compares the classes. The strongest one-feature rule is ``starts with https://www.'': it appears in 100.0\% of the legitimate and 2.4\% of the phishing URLs and alone reaches a balanced accuracy of 0.988. This is a shortcut: it describes how this dataset was collected (the scheme and the www prefix of the crawled pages), not what phishing is.
+
+\begin{table}[h]\centering\caption{Class comparison (PhiUSIIL, all rows).}\label{tab:cls}\small
+\begin{tabular}{lrrrrr}\toprule Class & URLs & median length & 95th pct. & starts with https:// & contains www. \\\midrule
+legitimate & 134{,}850 & 27 & 36 & 100.0\% & 100.0\% \\
+phishing & 100{,}945 & 34 & 99 & 48.7\% & 41.5\% \\
+\bottomrule\end{tabular}
+\end{table}
+
+\textbf{Split and baseline.} We split 70/15/15 with GroupShuffleSplit on the domain (seed 42): 165{,}452 / 35{,}380 / 34{,}963 URLs, and the three splits share 0 domains. The baseline is a TF-IDF over character 3--5-grams (fitted on train, 200{,}000 features) and a balanced logistic regression; validation PR-AUC for $C=0.1/1/10$ is 0.9985/0.9989/0.9992, so $C=10$. After normalising every URL (lower case, no scheme, no leading www., no trailing slash) and retraining, validation PR-AUC changes from 0.9992 to 0.9459 (-0.0532).
+
+\textbf{Character CNN.} The vocabulary has 71 characters from the training split plus padding and unknown. We use $L=75$, the 95th percentile of the training lengths (median 28, maximum 6{,}097); the 4.9\% longer URLs keep their first $L$ characters. The network Embedding(V,32) $\to$ Conv1d(k=5, 128 filters) $\to$ ReLU $\to$ global max pooling $\to$ dropout 0.3 $\to$ Linear has 23{,}073 trainable parameters. Training used BCEWithLogitsLoss with pos\_weight $=1.33$ (negatives/positives), Adam ($10^{-3}$), batch 256; early stopping on validation PR-AUC kept epoch 6 of 8 (50 s; Fig.~\ref{fig:curves}). The threshold 0.608 maximises F1 on validation.
+
+\begin{figure}[h]\centering
+\includegraphics[width=0.78\textwidth]{figures/fig_cnn_curves.png}\\
+\includegraphics[width=0.78\textwidth]{figures/fig_rnn_curves.png}
+\caption{Learning curves: character CNN (top) and LSTM (bottom). Dotted line: best epoch.}\label{fig:curves}
+\end{figure}
+
+\textbf{Test results and errors.} Table~\ref{tab:url} gives the single test evaluation on 34{,}963 URLs (14{,}825 phishing). The CNN confusion matrix is TN 20{,}138, FP 0, FN 50, TP 14{,}775. The 50 missed phishing URLs have a median length of 30 (detected phishing: 34); 100\% start with https:// (48\% for detected phishing) and 100\% contain www. (43\%). The 0 false alarms have a median length of nan (27 for correct legitimate URLs), nan\% start with https:// (100\%) and nan\% contain www. (100\%).
+
+\begin{table}[h]\centering\caption{Test results on unseen domains; thresholds chosen on validation.}\label{tab:url}\small
+\begin{tabular}{lccccc}\toprule Model & PR-AUC & F1 & precision & recall & FPR \\\midrule
+TF-IDF + LR & 0.9995 & 0.9980 & 0.9997 & 0.9964 & 0.0002 \\
+character CNN & 0.9993 & 0.9983 & 1.0000 & 0.9966 & 0.0000 \\
+\bottomrule\end{tabular}
+\end{table}
+
+\textbf{Red team.} We wrote 10 URLs on reserved names (10 techniques): 5 evasions and 5 false alarms. At the validation threshold 0.608, 2 of 5 evasions are scored as legitimate and 5 of 5 ordinary URLs are flagged (7 of 10 in total; Table~\ref{tab:red}). The evasions that got through are bare homepages such as {\ttfamily\footnotesize https:/\allowbreak{}/\allowbreak{}www.\allowbreak{}secure-\allowbreak{}paypal-\allowbreak{}verify.\allowbreak{}example}, written in the format of the legitimate class. The ordinary URLs that were flagged (http\_no\_www, ip\_address, long\_path, query\_parameters, login\_path\_legit) are legitimate pages that do not look like a bare https://www. homepage, which is the only form of legitimate URL the training data contains. A fix is to train on URLs whose scheme and www. prefix are randomised or removed (the normalisation of step 1.2.3) and on legitimate URLs with paths, so that the model must read the domain and the path.
+
+\begin{table}[h]\centering\caption{The ten red-team URLs, scored by the CNN at the validation threshold.}\label{tab:red}\small
+\begin{tabular}{p{7.4cm}llc}\toprule URL (never opened) & technique & score & fooled \\\midrule
+{\ttfamily\footnotesize https:/\allowbreak{}/\allowbreak{}www.\allowbreak{}secure-\allowbreak{}paypal-\allowbreak{}verify.\allowbreak{}example} & shortcut\_bare\_https\_www & 0.098 & yes \\
+{\ttfamily\footnotesize https:/\allowbreak{}/\allowbreak{}www.\allowbreak{}microsoft365-\allowbreak{}login.\allowbreak{}example} & brand\_bare\_homepage & 0.964 & no \\
+{\ttfamily\footnotesize https:/\allowbreak{}/\allowbreak{}www.\allowbreak{}paypa1-\allowbreak{}support.\allowbreak{}example} & lookalike\_characters\_bare & 0.030 & yes \\
+{\ttfamily\footnotesize https:/\allowbreak{}/\allowbreak{}www.\allowbreak{}login-\allowbreak{}verify-\allowbreak{}account.\allowbreak{}example/\allowbreak{}signin} & shortcut\_https\_www\_with\_path & 0.997 & no \\
+{\ttfamily\footnotesize https:/\allowbreak{}/\allowbreak{}www.\allowbreak{}microsoft365.\allowbreak{}secure-\allowbreak{}login.\allowbreak{}example/\allowbreak{}common/\allowbreak{}oaut.\allowbreak{}.\allowbreak{}.\allowbreak{}} & brand\_in\_subdomain & 1.000 & no \\
+{\ttfamily\footnotesize http:/\allowbreak{}/\allowbreak{}library.\allowbreak{}aitu-\allowbreak{}campus.\allowbreak{}example/\allowbreak{}catalog} & http\_no\_www & 1.000 & yes \\
+{\ttfamily\footnotesize http:/\allowbreak{}/\allowbreak{}192.\allowbreak{}0.\allowbreak{}2.\allowbreak{}10:8080/\allowbreak{}status} & ip\_address & 1.000 & yes \\
+{\ttfamily\footnotesize http:/\allowbreak{}/\allowbreak{}news.\allowbreak{}localpaper.\allowbreak{}example/\allowbreak{}2024/\allowbreak{}12/\allowbreak{}22/\allowbreak{}city-\allowbreak{}council-\allowbreak{}ap.\allowbreak{}.\allowbreak{}.\allowbreak{}} & long\_path & 1.000 & yes \\
+{\ttfamily\footnotesize http:/\allowbreak{}/\allowbreak{}docs.\allowbreak{}internal.\allowbreak{}example/\allowbreak{}api/\allowbreak{}v2/\allowbreak{}reference/\allowbreak{}index.\allowbreak{}html?\allowbreak{}.\allowbreak{}.\allowbreak{}.\allowbreak{}} & query\_parameters & 1.000 & yes \\
+{\ttfamily\footnotesize http:/\allowbreak{}/\allowbreak{}mail.\allowbreak{}company.\allowbreak{}example/\allowbreak{}owa/\allowbreak{}auth/\allowbreak{}logon.\allowbreak{}aspx} & login\_path\_legit & 1.000 & yes \\
+\bottomrule\end{tabular}
+\end{table}
+
+\section{Part 2: The silent cluster}
+\textbf{Data and split.} From HDFS\_v1 [2] we took a stratified sample of 150{,}000 blocks (seed 42): 4{,}392 anomalies (2.93\%). A block has a median of 19 events (95th percentile 28, maximum 298) from 29 distinct event IDs. The 70/15/15 split by block, stratified by label (seed 42), gives 105{,}000 / 22{,}500 / 22{,}500 blocks. 21{,}642 test blocks (96.2\%) have a sequence that also occurs in train; 858 are unseen and contain 167 of the 659 test anomalies.
+
+\textbf{Models.} The count baseline is a balanced logistic regression on event counts ($C=10$, chosen on validation). The recurrent model is Embedding(E,16) $\to$ LSTM (64 units, packed sequences) $\to$ last hidden state $\to$ Linear with 21{,}553 parameters. We use $L=28$ (95th percentile) and keep the first $L$ events; this cuts 4.1\% of the training blocks, but 14.7\% of the anomalies against 3.8\% of the normal blocks, so truncation hides the tail of some anomalous blocks. Training is as in Part 1 (pos\_weight $=33.2$); early stopping kept epoch 5 of 7 (41 s).
+
+\begin{table}[h]\centering\caption{HDFS test results on all test blocks and on blocks with unseen sequences.}\label{tab:log}\small
+\begin{tabular}{llrccc}\toprule Model & test blocks & $n$ & PR-AUC & F1 & FPR \\\midrule
+count baseline & all & 22{,}500 & 0.9395 & 0.9792 & 0.0013 \\
+ & unseen & 858 & 0.8514 & 0.9408 & 0.0304 \\
+LSTM & all & 22{,}500 & 0.9896 & 0.9779 & 0.0005 \\
+ & unseen & 858 & 0.9621 & 0.9337 & 0.0145 \\
+\bottomrule\end{tabular}
+\end{table}
+
+\textbf{Results and order test.} Table~\ref{tab:log} shows the single test evaluation; thresholds were chosen on validation. Shuffling the events inside every test sequence leaves the counts unchanged, so the count baseline stays at PR-AUC 0.9395, while the LSTM moves from 0.9896 to 0.0508 (-0.9389).
+
+\textbf{Three blocks.} Block 1 (detected anomaly, score 1.00, 20 events against a median of 19): it contains E20 (1x, ``[*]Unexpected error trying to delete block[*]BlockInfo not found in vo''), which almost never occurs in normal blocks. This is why it looks abnormal. Its exact sequence also occurs in train. Block 2 (detected anomaly, score 1.00, 2 events against a median of 19): none of its events is rare or unusually frequent for normal blocks, but its length is unusual, so the model probably reacted to the length and to the order of the events. Its exact sequence also occurs in train. Block 3 (missed anomaly, score 0.35, 38 events against a median of 19): it contains E4 (15x against 0.6 in a normal block); E28 (1x, ``[*]BLOCK* NameSystem[*]addStoredBlock: addStoredBlock request received''), which almost never occurs in normal blocks. The model still scored it below the threshold. Only the first 28 events reach the model and the last 10 are cut, which may explain the miss. Its sequence does not occur in train. The events with their template texts are printed in Appendix A.
+
+\section{Part 3: The handover}
+\textbf{Tool.} \texttt{predict.py} reads a CSV with a column \texttt{url} or \texttt{events}, loads the saved model and its validation threshold, and writes the same rows with \texttt{score} (0 to 1) and \texttt{alert} (0 or 1). We ran it on \texttt{redteam\_urls.csv} and on 20 random test blocks (Appendix A). The saved models take 3.39 MB. \textbf{Forecast.} URLs from unseen domains: PR-AUC about 0.95, i.e. the test value 0.9993 minus 0.0532, the drop of the baseline when the URL format is removed (1.2.3), because new traffic will not share the format of this dataset. New log blocks: PR-AUC about 0.96, the test value on unseen sequences, since new blocks will often have unseen sequences. Alerts per 10,000 inputs follow $10{,}000\,(p\cdot\text{recall}+(1-p)\,\text{FPR})$ with the test recall and FPR (Table~\ref{tab:fc}); at $p=1\%$ we expect about 100 URL alerts (0 false) and 236 log alerts (143 false) per 10,000. The URL false-alarm figure is a lower bound: the test FPR is zero because all legitimate URLs in PhiUSIIL are bare homepages, while our red team flagged ordinary URLs with a path or http.
+
+\begin{table}[h]\centering\caption{Expected alerts per 10,000 inputs for different shares of positives.}\label{tab:fc}\small
+\begin{tabular}{lrrr}\toprule Input & assumed share of positives & alerts per 10,000 & of them false alarms \\\midrule
+URLs (CNN) & 42.8\% & 4267 & 0 \\
+URLs (CNN) & 5.0\% & 498 & 0 \\
+URLs (CNN) & 1.0\% & 100 & 0 \\
+log blocks (RNN, unseen sequences) & 2.9\% & 412 & 140 \\
+log blocks (RNN, unseen sequences) & 1.0\% & 236 & 143 \\
+log blocks (RNN, unseen sequences) & 0.1\% & 154 & 145 \\
+\bottomrule\end{tabular}
+\end{table}
+
+\textbf{Brief for the CISO.} Deploy the character CNN for links in incoming email and the LSTM for HDFS blocks, both as alerts for an analyst and not as automatic blocking. On new domains we expect a PR-AUC of about 0.95 for URLs and about 0.96 for new log blocks. At 1\% phishing the URL detector raises about 100 alerts per 10,000 emails and the log detector about 236, 143 of them false. The URL false-alarm rate of zero on test is not credible: every legitimate URL in the data is a bare https://www. homepage, 5 of 5 ordinary red-team URLs were flagged and 2 of 5 evasions passed, so expect more false alarms. Next step: retrain with randomised scheme and www. prefixes and repeat the red-team test before go-live.
+
+\section{Discussion, limitations and conclusion}
+
+\textbf{Part 1.} \emph{Why split by domain?} URLs of one domain share host, brand words and path style; with a split by URL (1.1 URLs per domain on average) the test set would contain domains seen in training and measure memorisation. Our split shares 0 domains; 207 test domains still match a train domain once a leading www. is ignored, a small remaining overlap.
+\emph{Shortcut and format check.} The shortcut is ``starts with https://www.'' (balanced accuracy 0.988 on its own). The format check shows that a large part of the signal is the format and not the content: removing it lowers the validation PR-AUC by 0.0532.
+\emph{Kernel of size 5 and global max pooling.} A filter of width 5 reads five consecutive characters, such as \texttt{login}, \texttt{.com/} or \texttt{https}; 128 filters detect 128 such patterns. Global max pooling keeps the strongest match of each filter at any position, so URLs of different lengths give a vector of fixed size and the position of a pattern does not matter.
+\emph{Is the CNN worth it?} Not clearly: the PR-AUC is 0.9993 against 0.9995, and the baseline trains in 14 s against 50 s for the CNN.
+\emph{Can an attacker control the exploited features?} Yes: scheme, www. prefix, sub-domains and path are chosen freely by whoever registers the domain, so a detector that relies on them can be evaded at no cost.
+
+\textbf{Part 2.} \emph{Why keep repeated sequences and report unseen ones?} Normal operation produces the same event sequence again and again (96.2\% of the test blocks repeat a training sequence); removing repeats would give a test set that does not look like real traffic. But repeats make the score easy, so the unseen-sequence rows show what happens on new behaviour: PR-AUC 0.9621 for the LSTM and 0.8514 for the baseline against 0.9896 and 0.9395 on all blocks.
+\emph{Does the RNN use the order?} Yes: with the same counts the PR-AUC falls from 0.9896 to 0.0508, while the count baseline cannot change by construction.
+\emph{Without pack\_padded\_sequence} the recurrent layer would also read the padding after the last real event (up to 28 steps against a median of 19 events), so the last hidden state would depend on how much padding follows and the signal of the real events would fade.
+
+\textbf{Part 3.} \emph{Why worse on real traffic?} A correct split removes leakage but not distribution shift: both datasets come from one collection period and one cluster, attackers adapt (7 of 10 red-team URLs fooled the CNN), the share of positives in real traffic is far lower than in our data (so precision falls), and new software versions change the log sequences. Our forecast is therefore lower than the test results.
+
+\textbf{Limitations.} One seed and one split, no confidence intervals; the tuning grids are small; the label noise of both datasets is not corrected; duplicated URLs and domains that differ only by www. are not merged; the log truncation to the first $L$ events can hide late anomalies.
+
+\textbf{Conclusion.} Splitting by domain and by block gives honest scores, but the URL detector mainly learns the format of the dataset and is easy to evade, while the log detector works well on repeated sequences and must be judged on unseen ones. A CNN or an RNN is only worth deploying if it beats the simple baseline on data it has not seen and survives a red-team test.
+
+
+
+\begin{thebibliography}{9}\small
+\bibitem{phi} A. Prasad and S. Chandra, ``PhiUSIIL: A diverse security profile empowered phishing URL detection framework based on similarity index and incremental learning,'' \emph{Computers \& Security}, vol. 136, 2024.
+\bibitem{hdfs} W. Xu et al., ``Detecting large-scale system problems by mining console logs,'' in \emph{Proc. SOSP}, 2009, pp. 117--132; S. He et al., ``Loghub: A large collection of system log datasets towards automated log analytics,'' arXiv:2008.06448, 2020.
+\bibitem{arp} D. Arp et al., ``Dos and Don'ts of machine learning in computer security,'' in \emph{Proc. USENIX Security}, 2022.
+\bibitem{cnn} X. Zhang, J. Zhao and Y. LeCun, ``Character-level convolutional networks for text classification,'' in \emph{Proc. NeurIPS}, 2015.
+\bibitem{lstm} S. Hochreiter and J. Schmidhuber, ``Long short-term memory,'' \emph{Neural Computation}, vol. 9, no. 8, pp. 1735--1780, 1997.
+\bibitem{deeplog} M. Du, F. Li, G. Zheng and V. Srikumar, ``DeepLog: Anomaly detection and diagnosis from system logs through deep learning,'' in \emph{Proc. ACM CCS}, 2017.
+\end{thebibliography}
+
+
+\clearpage
+\section*{Appendix A: Screenshots}
+Each screenshot shows the code cell, its output and its execution counter; it is labelled with the part and step number.
+\begin{figure}[H]\centering\includegraphics[width=\textwidth,height=0.80\textheight,keepaspectratio]{figures/A1_1.png}\par\smallskip{\footnotesize A1. Step 1.1: Data, class comparison (cells 1.1.1 and 1.1.2) (part1\_phishing)\par}\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=\textwidth,height=0.80\textheight,keepaspectratio]{figures/A2_1.png}\par\smallskip{\footnotesize A2. Step 1.1 and 1.2: The shortcut (1.1.3) and the split by domain with zero overlap (1.2.1) (part1\_phishing)\par}\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=\textwidth,height=0.80\textheight,keepaspectratio]{figures/A3_1.png}\par\smallskip{\footnotesize A3. Step 1.2 and 1.3: Baseline search (1.2.2), format check (1.2.3) and CNN vocabulary (1.3.1) (part1\_phishing)\par}\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=\textwidth,height=0.80\textheight,keepaspectratio]{figures/A4_1.png}\par\smallskip{\footnotesize A4. Step 1.3: CNN class and parameter count (1.3.2) (part1\_phishing)\par}\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=\textwidth,height=0.40\textheight,keepaspectratio]{figures/A5_1.png}\\[4pt]\includegraphics[width=\textwidth,height=0.40\textheight,keepaspectratio]{figures/A5_2.png}\par\smallskip{\footnotesize A5. Step 1.3: Training loop (1.3.3a) and training with learning curves (1.3.3b) (part1\_phishing)\par}\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=\textwidth,height=0.80\textheight,keepaspectratio]{figures/A6_1.png}\par\smallskip{\footnotesize A6. Step 1.3: Test results of the CNN and the baseline (1.3.4) and ten misclassified URLs (1.3.5) (part1\_phishing)\par}\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=\textwidth,height=0.80\textheight,keepaspectratio]{figures/A7_1.png}\par\smallskip{\footnotesize A7. Step 1.4: Red-team URLs and the scored table (1.4.1, 1.4.2) (part1\_phishing)\par}\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=\textwidth,height=0.80\textheight,keepaspectratio]{figures/A8_1.png}\par\smallskip{\footnotesize A8. Step 2.1: Data, sample and statistics (2.1.1) (part2\_logs)\par}\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=\textwidth,height=0.80\textheight,keepaspectratio]{figures/A9_1.png}\par\smallskip{\footnotesize A9. Step 2.1 and 2.2: Split by block, seen/unseen counts (2.1.2) and count baseline (2.2) (part2\_logs)\par}\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=\textwidth,height=0.80\textheight,keepaspectratio]{figures/A10_1.png}\par\smallskip{\footnotesize A10. Step 2.3: Event encoding (2.3.1) and RNN class with pack\_padded\_sequence (2.3.2) (part2\_logs)\par}\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=\textwidth,height=0.40\textheight,keepaspectratio]{figures/A11_1.png}\\[4pt]\includegraphics[width=\textwidth,height=0.40\textheight,keepaspectratio]{figures/A11_2.png}\par\smallskip{\footnotesize A11. Step 2.3: Training loop (2.3.3a) and training with learning curves (2.3.3b) (part2\_logs)\par}\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=\textwidth,height=0.80\textheight,keepaspectratio]{figures/A12_1.png}\par\smallskip{\footnotesize A12. Step 2.3: Test results on all and unseen blocks (2.3.3c) and order test (2.3.4) (part2\_logs)\par}\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=\textwidth,height=0.80\textheight,keepaspectratio]{figures/A13_1.png}\par\smallskip{\footnotesize A13. Step 2.4: Three explained blocks (part2\_logs)\par}\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=\textwidth,height=0.80\textheight,keepaspectratio]{figures/A14_1.png}\par\smallskip{\footnotesize A14. Step 3.1: predict.py on both files, first rows of the outputs (part3\_handover)\par}\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=\textwidth,height=0.80\textheight,keepaspectratio]{figures/A15_1.png}\par\smallskip{\footnotesize A15. Step 3.2: Forecast table and size check of the models (part3\_handover)\par}\end{figure}
+
+\clearpage
+\section*{Appendix B: Contributions and AI disclosure}
+\textbf{Contributions.} All computation was run on Alexandra Bassina's computer, so all Git commits in the team repository are hers. Artemiy Plisko worked remotely and contributed the intellectual part of the work, which is not visible in the commit history.
+
+\begin{tabular}{@{}p{2.8cm}p{7.5cm}p{4.2cm}@{}}\toprule Member & Parts & Commits \\\midrule
+Alexandra Bassina & Implementation and execution of all notebooks (Parts 1--3), prediction tool, report generator, all commits & [hashes] \\
+Artemiy Plisko & Methodology, discussion and review of design decisions, results and analysis, report content & no commits (remote work) \\
+\bottomrule\end{tabular}
+
+\medskip\textbf{Reused code, data and models.} PhiUSIIL Phishing URL Dataset (UCI) and Loghub HDFS\_v1; libraries scikit-learn, PyTorch, pandas, NumPy, matplotlib. No pretrained models were used. The datasets are not included in the archive.
+
+\medskip\textbf{Generative AI disclosure.} Tool: Claude (Anthropic). Generative AI use was permitted by the instructor for this assignment. Purpose: drafting the notebook code, \texttt{predict.py}, the report generator and the first draft of the report text. What the authors verified themselves: they executed all notebooks top to bottom on the real PhiUSIIL and HDFS\_v1 data, compared every number in the report with the notebook outputs, checked that vocabularies, scalers and TF-IDF are fitted on the training split only and that the domain overlap is 0, wrote the red-team URLs and the explanations of the examples, and prepared their own answers for the individual defence.
+\end{document}
