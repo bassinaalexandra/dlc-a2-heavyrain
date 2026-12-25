@@ -1,0 +1,6 @@
+{
+  "cnn": 0.6083933711051941,
+  "tfidf_baseline_decision_function": -1.238802910538908,
+  "rnn": 0.8833876252174377,
+  "count_baseline_decision_function": 0.48441505432128906
+}

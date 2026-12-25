@@ -1,0 +1,218 @@
+{
+  "data": {
+    "full_blocks": 575061,
+    "blocks": 150000,
+    "normal": 145608,
+    "anomalies": 4392,
+    "anomaly_share": 0.02928,
+    "len_median": 19,
+    "len_p95": 28,
+    "len_max": 298,
+    "events": 29,
+    "distinct_sequences": 7988
+  },
+  "split": {
+    "train": 105000,
+    "val": 22500,
+    "test": 22500,
+    "train_anom": 3074,
+    "val_anom": 659,
+    "test_anom": 659,
+    "test_seen": 21642,
+    "test_unseen": 858,
+    "test_seen_anom": 492,
+    "test_unseen_anom": 167,
+    "mixed_label_sequences": 1
+  },
+  "counts": {
+    "grid": {
+      "0.1": 0.911099865515192,
+      "1": 0.9183081306232141,
+      "10": 0.9279758476526658
+    },
+    "C": 10,
+    "threshold": 0.48441505432128906
+  },
+  "rnn_data": {
+    "L": 28,
+    "train_cut": 0.04138095238095238,
+    "anom_cut": 0.14671437865972675,
+    "normal_cut": 0.03820418735160803,
+    "vocab": 29
+  },
+  "rnn_params": 21553,
+  "cell": "LSTM",
+  "rnn_train": {
+    "train_loss": [
+      0.38244069790442786,
+      0.11081465087277549,
+      0.08587181755247571,
+      0.07594092529756682,
+      0.06748071541502362,
+      0.06283234980219886,
+      0.06304864062815904
+    ],
+    "val_loss": [
+      0.11945889890193939,
+      0.0920250192284584,
+      0.06985639780759811,
+      0.07436882704496384,
+      0.05977266654372215,
+      0.058490995317697525,
+      0.06767430901527405
+    ],
+    "val_pr_auc": [
+      0.9627266360919475,
+      0.979771321859169,
+      0.9861362616682873,
+      0.9847822937611205,
+      0.9887167631352248,
+      0.988323066392303,
+      0.9870659348443578
+    ],
+    "best_epoch": 5,
+    "best_val_pr_auc": 0.9887167631352248,
+    "pos_weight": 33.157447814941406,
+    "seconds": 41.1658890247345,
+    "epochs_run": 7
+  },
+  "test": {
+    "count baseline | all test blocks": {
+      "precision": 0.9592430858806404,
+      "recall": 1.0,
+      "f1": 0.9791976225854383,
+      "fpr": 0.0012819925827571997,
+      "tp": 659,
+      "fp": 28,
+      "fn": 0,
+      "tn": 21813,
+      "pr_auc": 0.9394679122999882,
+      "roc_auc": 0.9992347785439796,
+      "n": 22500,
+      "n_pos": 659
+    },
+    "count baseline | unseen sequences": {
+      "precision": 0.8882978723404256,
+      "recall": 1.0,
+      "f1": 0.9408450704225352,
+      "fpr": 0.030390738060781478,
+      "tp": 167,
+      "fp": 21,
+      "fn": 0,
+      "tn": 670,
+      "pr_auc": 0.8513650981545597,
+      "roc_auc": 0.9813166720105375,
+      "n": 858,
+      "n_pos": 167
+    },
+    "LSTM (RNN) | all test blocks": {
+      "precision": 0.9831288343558282,
+      "recall": 0.9726858877086495,
+      "f1": 0.9778794813119757,
+      "fpr": 0.0005036399432260428,
+      "tp": 641,
+      "fp": 11,
+      "fn": 18,
+      "tn": 21830,
+      "pr_auc": 0.9896445420610435,
+      "roc_auc": 0.999013528523397,
+      "n": 22500,
+      "n_pos": 659
+    },
+    "LSTM (RNN) | unseen sequences": {
+      "precision": 0.9393939393939394,
+      "recall": 0.9281437125748503,
+      "f1": 0.9337349397590362,
+      "fpr": 0.01447178002894356,
+      "tp": 155,
+      "fp": 10,
+      "fn": 12,
+      "tn": 681,
+      "pr_auc": 0.9620804653973893,
+      "roc_auc": 0.9796528505940362,
+      "n": 858,
+      "n_pos": 167
+    }
+  },
+  "thresholds": {
+    "counts": 0.48441505432128906,
+    "rnn": 0.8833876252174377
+  },
+  "order": [
+    {
+      "model": "count baseline",
+      "PR-AUC original": 0.9394679122999882,
+      "PR-AUC shuffled": 0.9394679122999882,
+      "change": 0.0,
+      "change, unseen only": 0.0
+    },
+    {
+      "model": "LSTM (RNN)",
+      "PR-AUC original": 0.9896445420610435,
+      "PR-AUC shuffled": 0.05076856448182056,
+      "change": -0.9388759775792229,
+      "change, unseen only": -0.7463226451773375
+    }
+  ],
+  "explained": [
+    {
+      "block": "blk_-9089757207635946003",
+      "kind": "DETECTED anomaly",
+      "score": 0.9990361928939819,
+      "length": 20,
+      "odd_events": [
+        "E20"
+      ],
+      "n_odd": 1,
+      "odd_detail": [
+        {
+          "event": "E20",
+          "count": 1,
+          "normal_mean": 0.0003728194860741496,
+          "template": "[*]Unexpected error trying to delete block[*]BlockInfo not found in volumeMap[*]",
+          "never": true
+        }
+      ],
+      "seen": true
+    },
+    {
+      "block": "blk_2716846101164188111",
+      "kind": "DETECTED anomaly",
+      "score": 0.9992890357971191,
+      "length": 2,
+      "odd_events": [],
+      "n_odd": 0,
+      "odd_detail": [],
+      "seen": true
+    },
+    {
+      "block": "blk_809511024737609922",
+      "kind": "MISSED anomaly",
+      "score": 0.3538326025009155,
+      "length": 38,
+      "odd_events": [
+        "E4",
+        "E28"
+      ],
+      "n_odd": 2,
+      "odd_detail": [
+        {
+          "event": "E4",
+          "count": 15,
+          "normal_mean": 0.6152600646018982,
+          "template": "[*]Got exception while serving[*]to[*]",
+          "never": false
+        },
+        {
+          "event": "E28",
+          "count": 1,
+          "normal_mean": 1.9622078980319202e-05,
+          "template": "[*]BLOCK* NameSystem[*]addStoredBlock: addStoredBlock request received for[*]on[*]size[*]But it does not belong to any file[*]",
+          "never": true
+        }
+      ],
+      "seen": false
+    }
+  ],
+  "normal_median_length": 19.0
+}

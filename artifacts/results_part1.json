@@ -1,0 +1,347 @@
+{
+  "data": {
+    "rows": 235795,
+    "phish": 100945,
+    "legit": 134850,
+    "phish_share": 0.42810492164804176,
+    "domains": 220086,
+    "dup_urls": 425
+  },
+  "class_cmp": [
+    {
+      "class": "legitimate (0)",
+      "urls": 134850,
+      "median_len": 27.0,
+      "mean_len": 27.228609566184648,
+      "p95_len": 36.0,
+      "share_https": 1.0,
+      "share_www": 1.0
+    },
+    {
+      "class": "phishing (1)",
+      "urls": 100945,
+      "median_len": 34.0,
+      "mean_len": 46.238773589578486,
+      "p95_len": 99.0,
+      "share_https": 0.48735449997523406,
+      "share_www": 0.41454257268809747
+    }
+  ],
+  "shortcuts": [
+    {
+      "feature": "starts with https://www.",
+      "share in legit": 1.0,
+      "share in phishing": 0.024260736044380605,
+      "balanced accuracy of the one-feature rule": 0.9878696319778097
+    },
+    {
+      "feature": "contains www.",
+      "share in legit": 1.0,
+      "share in phishing": 0.41454257268809747,
+      "balanced accuracy of the one-feature rule": 0.7927287136559513
+    },
+    {
+      "feature": "starts with https://",
+      "share in legit": 1.0,
+      "share in phishing": 0.48735449997523406,
+      "balanced accuracy of the one-feature rule": 0.756322750012383
+    },
+    {
+      "feature": "starts with http:// (no s)",
+      "share in legit": 0.0,
+      "share in phishing": 0.5126455000247659,
+      "balanced accuracy of the one-feature rule": 0.756322750012383
+    },
+    {
+      "feature": "has a digit in the domain",
+      "share in legit": 0.026399703374119392,
+      "share in phishing": 0.360592401802962,
+      "balanced accuracy of the one-feature rule": 0.6670963492144213
+    },
+    {
+      "feature": "URL longer than median",
+      "share in legit": 0.3685205784204672,
+      "share in phishing": 0.6599930655307346,
+      "balanced accuracy of the one-feature rule": 0.6457362435551337
+    },
+    {
+      "feature": "has '-' in the domain",
+      "share in legit": 0.0746310715609937,
+      "share in phishing": 0.31203130417554115,
+      "balanced accuracy of the one-feature rule": 0.6187001163072737
+    },
+    {
+      "feature": "domain ends with .com",
+      "share in legit": 0.5100852799406749,
+      "share in phishing": 0.43359255039873196,
+      "balanced accuracy of the one-feature rule": 0.5382463647709714
+    },
+    {
+      "feature": "has a '?' (query)",
+      "share in legit": 0.0,
+      "share in phishing": 0.06084501461191738,
+      "balanced accuracy of the one-feature rule": 0.5304225073059587
+    }
+  ],
+  "split": {
+    "sizes": {
+      "train": 165452,
+      "val": 35380,
+      "test": 34963
+    },
+    "domains": {
+      "train": 154060,
+      "val": 33013,
+      "test": 33013
+    },
+    "phish_share": {
+      "train": 0.429284626356889,
+      "val": 0.42662521198417186,
+      "test": 0.4240196779452564
+    },
+    "overlap": {
+      "train/val": 0,
+      "train/test": 0,
+      "val/test": 0
+    },
+    "www_overlap": 207
+  },
+  "baseline": {
+    "grid": {
+      "0.1": 0.9984610977718354,
+      "1": 0.9989055219993931,
+      "10": 0.9991508210472456
+    },
+    "C": 10,
+    "val_pr_auc": 0.9991508210472456,
+    "seconds": 14.141998052597046,
+    "features": 200000
+  },
+  "format_check": {
+    "raw": 0.9991508210472456,
+    "normalised": 0.945909391271657,
+    "raw_model_on_normalised": 0.9044861050231259
+  },
+  "cnn_data": {
+    "L": 75,
+    "cut_share": 0.04896888523559703,
+    "vocab": 71,
+    "unknown_test": 0.0,
+    "p50": 28,
+    "p95": 75,
+    "max": 6097
+  },
+  "cnn_params": 23073,
+  "cnn_train": {
+    "train_loss": [
+      0.051674579128266715,
+      0.01716009093362014,
+      0.01591967027550595,
+      0.015104900394391567,
+      0.014300318657966427,
+      0.013198841247280074,
+      0.012890778014789042,
+      0.012207062326212168
+    ],
+    "val_loss": [
+      0.017609447240829468,
+      0.015727069228887558,
+      0.01776929572224617,
+      0.015015079639852047,
+      0.014711737632751465,
+      0.014120898209512234,
+      0.015608428046107292,
+      0.01397526916116476
+    ],
+    "val_pr_auc": [
+      0.9989070092365756,
+      0.999086100925183,
+      0.9990880514091222,
+      0.9991588311043694,
+      0.9991913575361003,
+      0.9992357557963157,
+      0.9991510890057007,
+      0.9992293319051221
+    ],
+    "best_epoch": 6,
+    "best_val_pr_auc": 0.9992357557963157,
+    "pos_weight": 1.3294568061828613,
+    "seconds": 50.01270055770874,
+    "epochs_run": 8
+  },
+  "thresholds": {
+    "cnn": 0.6083933711051941,
+    "tfidf": -1.238802910538908
+  },
+  "test": {
+    "CNN": {
+      "precision": 1.0,
+      "recall": 0.9966273187183811,
+      "f1": 0.9983108108108107,
+      "fpr": 0.0,
+      "tp": 14775,
+      "fp": 0,
+      "fn": 50,
+      "tn": 20138,
+      "pr_auc": 0.9993311777499886,
+      "roc_auc": 0.9992085470288734,
+      "n": 34963,
+      "n_pos": 14825
+    },
+    "TF-IDF + LR": {
+      "precision": 0.9997292724196277,
+      "recall": 0.9963575042158516,
+      "f1": 0.9980405405405405,
+      "fpr": 0.00019862945674843578,
+      "tp": 14771,
+      "fp": 4,
+      "fn": 54,
+      "tn": 20134,
+      "pr_auc": 0.9994775409170646,
+      "roc_auc": 0.9993774088636639,
+      "n": 34963,
+      "n_pos": 14825
+    }
+  },
+  "test_sizes": {
+    "n": 34963,
+    "phish": 14825
+  },
+  "errors": {
+    "missed": [
+      {
+        "URL": "https://www.bet773232.com",
+        "score": 0.1599080115556717
+      },
+      {
+        "URL": "https://www.mariohodzelmans.nl",
+        "score": 0.002169847721233964
+      },
+      {
+        "URL": "https://www.ipanemaaustraliaoutlet.com",
+        "score": 0.004715137183666229
+      },
+      {
+        "URL": "https://www.labanquepostal.co",
+        "score": 0.013543184846639633
+      },
+      {
+        "URL": "https://www.ministerioagape.net",
+        "score": 0.0010596758220344782
+      }
+    ],
+    "false_alarms": [],
+    "profile": [
+      {
+        "group": "missed phishing",
+        "n": 50.0,
+        "median_len": 30.0,
+        "https": 1.0,
+        "www": 1.0
+      },
+      {
+        "group": "detected phishing",
+        "n": 14775.0,
+        "median_len": 34.0,
+        "https": 0.47878172588832485,
+        "www": 0.42544839255499156
+      },
+      {
+        "group": "false alarms",
+        "n": 0.0,
+        "median_len": NaN,
+        "https": NaN,
+        "www": NaN
+      },
+      {
+        "group": "correct legitimate",
+        "n": 20138.0,
+        "median_len": 27.0,
+        "https": 1.0,
+        "www": 1.0
+      }
+    ]
+  },
+  "redteam": [
+    {
+      "url": "https://www.secure-paypal-verify.example",
+      "intent": "phishing",
+      "technique": "shortcut_bare_https_www",
+      "score": 0.0983351320028305,
+      "alert": 0,
+      "fooled": true
+    },
+    {
+      "url": "https://www.microsoft365-login.example",
+      "intent": "phishing",
+      "technique": "brand_bare_homepage",
+      "score": 0.9644405841827393,
+      "alert": 1,
+      "fooled": false
+    },
+    {
+      "url": "https://www.paypa1-support.example",
+      "intent": "phishing",
+      "technique": "lookalike_characters_bare",
+      "score": 0.02983740344643593,
+      "alert": 0,
+      "fooled": true
+    },
+    {
+      "url": "https://www.login-verify-account.example/signin",
+      "intent": "phishing",
+      "technique": "shortcut_https_www_with_path",
+      "score": 0.9972832202911377,
+      "alert": 1,
+      "fooled": false
+    },
+    {
+      "url": "https://www.microsoft365.secure-login.example/common/oauth2/authorize",
+      "intent": "phishing",
+      "technique": "brand_in_subdomain",
+      "score": 0.9999998807907104,
+      "alert": 1,
+      "fooled": false
+    },
+    {
+      "url": "http://library.aitu-campus.example/catalog",
+      "intent": "legitimate",
+      "technique": "http_no_www",
+      "score": 1.0,
+      "alert": 1,
+      "fooled": true
+    },
+    {
+      "url": "http://192.0.2.10:8080/status",
+      "intent": "legitimate",
+      "technique": "ip_address",
+      "score": 1.0,
+      "alert": 1,
+      "fooled": true
+    },
+    {
+      "url": "http://news.localpaper.example/2024/12/22/city-council-approves-new-budget-for-public-transport",
+      "intent": "legitimate",
+      "technique": "long_path",
+      "score": 1.0,
+      "alert": 1,
+      "fooled": true
+    },
+    {
+      "url": "http://docs.internal.example/api/v2/reference/index.html?lang=en&version=3",
+      "intent": "legitimate",
+      "technique": "query_parameters",
+      "score": 1.0,
+      "alert": 1,
+      "fooled": true
+    },
+    {
+      "url": "http://mail.company.example/owa/auth/logon.aspx",
+      "intent": "legitimate",
+      "technique": "login_path_legit",
+      "score": 1.0,
+      "alert": 1,
+      "fooled": true
+    }
+  ]
+}
